@@ -466,28 +466,39 @@ void main() {
       expect(engine.score, greaterThanOrEqualTo(scoreBeforeLeap + 250));
     });
 
-    test('Time Attack mode initializes 30s timer, awards time bonuses, and ends when time expires', () {
+    test('Time Attack mode initializes 8s timer, disables power-ups, awards 1.5x on multi-skip, and ends when time expires', () {
       final engine = GameEngine();
       final manager = EndlessManager(screenWidth: 400, screenHeight: 800);
       engine.init(manager, 400, 800, gameMode: GameMode.timeAttack);
 
       expect(engine.mode, equals(GameMode.timeAttack));
-      expect(engine.timeRemaining, equals(30.0));
+      expect(engine.timeRemaining, equals(8.0));
+      expect(manager.allowPowerUps, isFalse);
+      expect(engine.planets.every((p) => p.powerUp == null), isTrue);
 
       // Advance 5 seconds while orbiting
       engine.update(5.0);
-      expect(engine.timeRemaining, closeTo(25.0, 0.05));
+      expect(engine.timeRemaining, closeTo(3.0, 0.05));
 
-      // Capture next planet -> +2.0s bonus
+      // Capture next planet (no skip) -> +2.0s bonus, +10 score
       final p1 = engine.planets[1];
       engine.player.x = p1.x;
       engine.player.y = p1.y;
       engine.player.isOrbiting = false;
       engine.update(1 / 60);
-      expect(engine.timeRemaining, greaterThan(26.8));
+      expect(engine.timeRemaining, greaterThan(4.8));
+      expect(engine.score, equals(10));
+
+      // Skip 2 planets (index 1 -> index 4) -> 1.5x normal score (+15)
+      final p4 = engine.planets[4];
+      engine.player.x = p4.x;
+      engine.player.y = p4.y;
+      engine.player.isOrbiting = false;
+      engine.update(1 / 60);
+      expect(engine.score, equals(25));
 
       // Drain remaining time -> triggers Time Up Game Over
-      engine.update(30.0);
+      engine.update(15.0);
       expect(engine.phase, equals(GamePhase.gameOver));
       expect(engine.isTimeUpGameOver, isTrue);
     });

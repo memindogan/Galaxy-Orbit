@@ -36,7 +36,7 @@ class GameEngine {
   static const double catchRadius = 18.0; // how close player must be to planet edge to "catch"
   static const int maxRevivesPerRun = 3;
   static const List<int> reviveCosts = [25, 60, 120];
-  static const double initialTimeAttackSeconds = 30.0;
+  static const double initialTimeAttackSeconds = 8.0;
 
   // ─── State ────────────────────────────────────────────────────────────────
   GameMode mode = GameMode.endless;
@@ -158,6 +158,7 @@ class GameEngine {
     screenWidth = w;
     screenHeight = h;
     endlessManager = manager;
+    endlessManager.allowPowerUps = (gameMode != GameMode.timeAttack);
     planets = endlessManager.generateInitialPlanets();
     currentLevel = 1;
     capturesInLevel = 0;
@@ -252,8 +253,8 @@ class GameEngine {
     final planet = planets[currentPlanetIndex];
     planet.update(totalElapsed);
 
-    if (mode == GameMode.timeAttack && timeRemaining < 12.0) {
-      timeRemaining = 12.0;
+    if (mode == GameMode.timeAttack && timeRemaining < initialTimeAttackSeconds) {
+      timeRemaining = initialTimeAttackSeconds;
     }
     isTimeUpGameOver = false;
 
@@ -534,7 +535,18 @@ class GameEngine {
     final int rewardMult = isOverdrive ? 2 : 1;
 
     int earned;
-    if (skippedPlanets == 0) {
+    if (mode == GameMode.timeAttack) {
+      // Pure Time Attack scoring: normal capture = 10 pts; multi-planet skip (>=2) = 1.5x (15 pts).
+      if (skippedPlanets >= 2) {
+        combo += 1;
+        score += 15;
+        earned = 2;
+      } else {
+        combo = 0;
+        score += 10;
+        earned = 1;
+      }
+    } else if (skippedPlanets == 0) {
       if (isOverdrive) {
         combo += 2;
         score += (25 * combo) * rewardMult;
@@ -600,7 +612,7 @@ class GameEngine {
     // ─── Entry-Only Power-Up Check ───────────────────────────────────────────
     bool collectedPowerUpOnEntry = false;
     OrbitPowerUpType? collectedType;
-    if (planet.powerUp != null) {
+    if (mode != GameMode.timeAttack && planet.powerUp != null) {
       if (!isSyntheticCenterTeleport && planet.isAngleNearPowerUp(player.angle)) {
         // Collected on orbit entry!
         collectedType = planet.powerUp!;

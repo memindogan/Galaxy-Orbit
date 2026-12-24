@@ -32,6 +32,44 @@ class FleetPlanet {
 
   String get subtitle => '$companionName · $companionType';
   String get heroSubtitle => '$category + $companionName $companionType';
+
+  String localizedCategory(bool isTurkish) {
+    if (!isTurkish) return category;
+    return switch (id) {
+      'terra' => 'Karasal dünya',
+      'ember' => 'Kızıl çöl',
+      'aether' => 'Gaz devi',
+      'chronos' => 'Zaman anomalisi',
+      'nova' => 'Plazma küresi',
+      'titan' => 'Buzul uydusu',
+      'gliese' => 'Okyanus dünyası',
+      'nebula9' => 'Karanlık madde',
+      'solaris' => 'Füzyon çekirdeği',
+      'eclipse' => 'Gölge diyarı',
+      'orion' => 'Kuantum kuşağı',
+      'void' => 'Tekillik',
+      _ => category,
+    };
+  }
+
+  String localizedCompanionType(bool isTurkish) {
+    if (!isTurkish) return companionType;
+    return switch (id) {
+      'terra' => 'doğal uydu',
+      'ember' => 'keşif sondası',
+      'aether' => 'madencilik gemisi',
+      'chronos' => 'zaman gözlemevi',
+      'nova' => 'korona süzücüsü',
+      'titan' => 'metan gezgini',
+      'gliese' => 'okyanus araştırmacısı',
+      'nebula9' => 'madde toplayıcı',
+      'solaris' => 'füzyon toplayıcı',
+      'eclipse' => 'gölge dronu',
+      'orion' => 'kuantum rölesi',
+      'void' => 'tekillik sondası',
+      _ => companionType,
+    };
+  }
 }
 
 /// The full catalog of 12 celestial worlds in Galaxy Orbit.

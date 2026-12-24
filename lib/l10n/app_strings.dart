@@ -24,12 +24,19 @@ class AppStrings {
   String timeAttackContinue(String bestScore) =>
       isTurkish ? 'Zamana Karşı · En iyi skor $bestScore' : 'Time Attack · Best score $bestScore';
   String get timeAttackBegin =>
-      isTurkish ? '30sn Zamana Karşı · OYNA\'ya dokun' : '30s Time Attack · Tap PLAY';
+      isTurkish ? '8sn Zamana Karşı · OYNA\'ya dokun' : '8s Time Attack · Tap PLAY';
   String get journeyBegin =>
       isTurkish ? 'Yolculuğa başla · OYNA\'ya dokun' : 'Begin your journey · Tap PLAY';
   String get hangarTitle =>
       isTurkish ? 'Hangar / Göksel Pazar' : 'Hangar / Celestial Market';
   String get settingsSemantic => isTurkish ? 'Ayarlar' : 'Settings';
+  String get solSystemCode =>
+      isTurkish ? 'GÜNEŞ SİSTEMİ / 03' : 'SOL SYSTEM / 03';
+  String get syncedStatus => isTurkish ? 'SENKRON' : 'SYNCED';
+  String unlockedShortBadge(int count, int total) =>
+      isTurkish ? '$count / $total AÇIK' : '$count / $total UNLOCKED';
+  String bestScoreCompact(String score) =>
+      isTurkish ? 'EN YÜKSEK $score' : 'BEST $score';
 
   // ─── In-Game HUD & Canvas ─────────────────────────────────────────────────
   String level(int l) => isTurkish ? 'SEVİYE $l' : 'LEVEL $l';
@@ -85,8 +92,9 @@ class AppStrings {
   String get newHighBadge => isTurkish ? 'YENİ REKOR!' : 'NEW HIGH!';
   String orbitsPill(int count) => isTurkish ? '$count Yörünge' : '$count Orbits';
   String comboPill(int count) => isTurkish ? 'x$count Kombo' : 'x$count Combo';
-  String signalLostCode(int l) =>
-      'SIGNAL LOST / ${l.toString().padLeft(2, '0')}';
+  String signalLostCode(int l) => isTurkish
+      ? 'SİNYAL KAYBI / ${l.toString().padLeft(2, '0')}'
+      : 'SIGNAL LOST / ${l.toString().padLeft(2, '0')}';
   String stardustPill(int amount) => '+$amount Stardust';
   String walletPill(String amount) =>
       isTurkish ? 'Cüzdan $amount' : 'Wallet $amount';
@@ -157,13 +165,54 @@ class AppStrings {
   String get equipped => isTurkish ? 'Kuşanıldı' : 'Equipped';
   String get equip => isTurkish ? 'Kuşan' : 'Equip';
   String get equippedBadge => isTurkish ? 'KUŞANILDI' : 'EQUIPPED';
+  String get selectedBadge => isTurkish ? 'SEÇİLDİ' : 'SELECTED';
+  String get activeBadge => isTurkish ? 'AKTİF' : 'ACTIVE';
   String get equippedFleetButton => isTurkish ? 'KUŞANILAN FİLO' : 'EQUIPPED FLEET';
+  String get equipFleetButton => isTurkish ? 'FİLOYU KUŞAN' : 'EQUIP FLEET';
   String get equippedCustomizationButton =>
       isTurkish ? 'KUŞANILAN ÖZELLEŞTİRME' : 'EQUIPPED FX';
   String equipPlanetButton(String name) =>
       isTurkish ? 'KUŞAN · $name' : 'EQUIP · $name';
   String unlockPlanetButton(int price) =>
       isTurkish ? 'KİLİDİ AÇ · $price STARDUST' : 'UNLOCK · $price STARDUST';
+  String unlockPlanetFor(String formattedPrice) => isTurkish
+      ? '$formattedPrice STARDUST İLE AÇ'
+      : 'UNLOCK FOR $formattedPrice STARDUST';
+  String featuredWorld(int index) => isTurkish
+      ? 'ÖNE ÇIKAN DÜNYA / ${index.toString().padLeft(2, '0')}'
+      : 'FEATURED WORLD / ${index.toString().padLeft(2, '0')}';
+  String companionInfo(String name, String type) =>
+      isTurkish ? 'Uydu: $name ($type)' : 'Companion: $name ($type)';
+  String get bundleTagline => isTurkish
+      ? 'Bir dünyanın kilidini aç, uydusunu filona kat.'
+      : 'Unlock a world. Bring its companion.';
+
+  String planetTelemetryTag(String id) {
+    if (!isTurkish) {
+      return switch (id) {
+        'nova' => 'CORONA ACTIVITY +98.6%',
+        'ember' => 'SURFACE TEMP 840 K',
+        'aether' => 'ION FLUX 14.2 keV',
+        'chronos' => 'GRAVITATIONAL DILATION 3.4x',
+        'titan' => 'ATMOSPHERIC PRESSURE 1.5 ATM',
+        'solaris' => 'SOLAR RADIATION 12.8 kW/m²',
+        'gliese' => 'TIDALLY LOCKED • STABLE',
+        'nebula9' => 'PLASMA IONIZATION 87%',
+        _ => 'BIOSPHERE STABILITY 99.8%',
+      };
+    }
+    return switch (id) {
+      'nova' => 'KORONA AKTİVİTESİ +%98.6',
+      'ember' => 'YÜZEY SICAKLIĞI 840 K',
+      'aether' => 'İYON AKIŞI 14.2 keV',
+      'chronos' => 'YERÇEKİMİ GENİŞLEMESİ 3.4x',
+      'titan' => 'ATMOSFER BASINCI 1.5 ATM',
+      'solaris' => 'GÜNEŞ RADYASYONU 12.8 kW/m²',
+      'gliese' => 'GELGİT KİLİTLİ • KARARLI',
+      'nebula9' => 'PLAZMA İYONİZASYONU %87',
+      _ => 'BİYOSFER KARARLILIĞI %99.8',
+    };
+  }
 
   String get activeWorldNote =>
       isTurkish ? 'Yolculuklarınızdaki aktif dünya ve gemi' : 'Active world and vessel in your journeys';
@@ -209,4 +258,44 @@ class AppStrings {
   String get languageTitle => isTurkish ? 'Dil' : 'Language';
   String get colorBlindMode => isTurkish ? 'Renk körlüğü modu' : 'Color blind mode';
   String get versionFooter => 'GALAXY ORBIT · v1.0.0';
+
+  // ─── Onboarding / Tutorial ────────────────────────────────────────────────
+  String get tutorialSemantic => isTurkish ? 'Nasıl Oynanır' : 'How to Play';
+  String get tutorialBadge => isTurkish ? 'EĞİTİM' : 'TUTORIAL';
+  String get tutorialSkip => isTurkish ? 'Atla' : 'Skip';
+  String get tutorialBack => isTurkish ? 'Geri' : 'Back';
+  String get tutorialNext => isTurkish ? 'İleri' : 'Next';
+  String get tutorialStart => isTurkish ? 'OYUNA BAŞLA' : 'START PLAYING';
+
+  String get tutorialStep1Pill =>
+      isTurkish ? 'TEK DOKUNUŞLA KONTROL' : 'ONE-TAP CONTROL';
+  String get tutorialStep1Title =>
+      isTurkish ? 'Yörüngeden Fırla' : 'Orbit & Launch';
+  String get tutorialStep1Body => isTurkish
+      ? 'Geminiz gezegenin yörüngesinde otomatik döner. Hedefe doğru hizalandığında bir sonraki gezegene fırlamak için ekrana dokunun.'
+      : 'Your vessel orbits each planet automatically. Tap anywhere when aligned to launch toward the next planet.';
+
+  String get tutorialStep2Pill =>
+      isTurkish ? 'RİSK AL · DAHA ÇOK KAZAN' : 'HIGH RISK · HIGH REWARD';
+  String get tutorialStep2Title =>
+      isTurkish ? 'Kombo & Yörünge Atlayışı' : 'Combos & Orbit Leap';
+  String get tutorialStep2Body => isTurkish
+      ? 'Arka arkaya isabetli inişlerle kombonuzu büyütün. Aradaki bir gezegeni atlayıp doğrudan sonrakine inerek ekstra skor ve Stardust kazanın!'
+      : 'Chain consecutive captures to build your combo. Skip a planet and land on a farther one for bonus score and Stardust!';
+
+  String get tutorialStep3Pill =>
+      isTurkish ? 'GİRİŞTE TOPLA' : 'COLLECT ON ENTRY';
+  String get tutorialStep3Title =>
+      isTurkish ? 'Güçlendirmeler & Engeller' : 'Power-Ups & Hazards';
+  String get tutorialStep3Body => isTurkish
+      ? 'Yörüngeye girerken güçlendirmeleri kapın: Manyetik Kalkan sizi kurtarır, Süper Çekim yakalamayı büyütür. İleri seviyelerde kırmızı engellere dikkat!'
+      : 'Grab orbiting power-ups as you enter: Aegis Shield saves your run, Gravity Well widens capture range. Watch out for red hazard arcs in higher levels!';
+
+  String get tutorialStep4Pill =>
+      isTurkish ? 'FİLONU ÖZELLEŞTİR' : 'CUSTOMIZE YOUR FLEET';
+  String get tutorialStep4Title =>
+      isTurkish ? 'Modlar & Göksel Pazar' : 'Modes & Celestial Market';
+  String get tutorialStep4Body => isTurkish
+      ? 'Sonsuz veya 8 saniyelik Zamana Karşı modunu seçin. Topladığınız Stardust ile Hangar\'dan yeni gezegenler ve kuyruk efektleri açın!'
+      : 'Choose Endless or 8s Time Attack mode. Spend collected Stardust in the Hangar to unlock new worlds and trail effects!';
 }

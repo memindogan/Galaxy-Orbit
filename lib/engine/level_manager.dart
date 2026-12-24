@@ -18,6 +18,7 @@ class EndlessManager {
   FleetPlanet? lastPlanet;
   bool _lastHadPowerUp = false;
   bool _lastHadHazard = false;
+  bool allowPowerUps = true;
 
   EndlessManager({
     required this.screenWidth,
@@ -212,7 +213,7 @@ class EndlessManager {
     // 6. Orbit-Entry Power-Ups (Introduced from planet 4+, never on consecutive planets)
     OrbitPowerUpType? powerUp;
     double powerUpAngle = -pi * 0.5;
-    if (planetCounter >= 4 && !_lastHadPowerUp && rng.nextDouble() < 0.22) {
+    if (allowPowerUps && planetCounter >= 4 && !_lastHadPowerUp && rng.nextDouble() < 0.22) {
       const types = OrbitPowerUpType.values;
       powerUp = types[rng.nextInt(types.length)];
       powerUpAngle = -pi * 0.5 + (rng.nextDouble() - 0.5) * 0.4;

@@ -22,8 +22,9 @@ class SettingsProvider extends ChangeNotifier {
   bool _colorBlindMode = false;
   bool _reducedMotion = false;
   GraphicsQuality _graphicsQuality = GraphicsQuality.high;
-  String _language = 'English';
-  AppStrings _cachedStrings = AppStrings('English');
+  String _language = 'Türkçe';
+  AppStrings _cachedStrings = AppStrings('Türkçe');
+  bool _hasSeenTutorial = false;
   bool _isLoaded = false;
   SharedPreferences? _prefs;
   Timer? _saveDebounceTimer;
@@ -40,6 +41,7 @@ class SettingsProvider extends ChangeNotifier {
   bool get reducedMotion => _reducedMotion;
   GraphicsQuality get graphicsQuality => _graphicsQuality;
   String get language => _language;
+  bool get hasSeenTutorial => _hasSeenTutorial;
   bool get isLoaded => _isLoaded;
   AppStrings get strings => _cachedStrings;
   bool get isTurkish => _language == 'Türkçe';
@@ -99,6 +101,13 @@ class SettingsProvider extends ChangeNotifier {
     _scheduleSave();
   }
 
+  set hasSeenTutorial(bool v) {
+    if (_hasSeenTutorial == v) return;
+    _hasSeenTutorial = v;
+    notifyListeners();
+    _scheduleSave();
+  }
+
   // ─── Cycle Helpers ────────────────────────────────────────────────────────
   void cycleGraphicsQuality() {
     switch (_graphicsQuality) {
@@ -131,8 +140,9 @@ class SettingsProvider extends ChangeNotifier {
       if (qIndex != null && qIndex >= 0 && qIndex < GraphicsQuality.values.length) {
         _graphicsQuality = GraphicsQuality.values[qIndex];
       }
-      _language = prefs.getString('setting_language') ?? 'English';
+      _language = prefs.getString('setting_language') ?? 'Türkçe';
       _cachedStrings = AppStrings(_language);
+      _hasSeenTutorial = prefs.getBool('setting_hasSeenTutorial') ?? false;
       _isLoaded = true;
       notifyListeners();
     } catch (_) {
@@ -159,6 +169,7 @@ class SettingsProvider extends ChangeNotifier {
         prefs.setBool('setting_reducedMotion', _reducedMotion),
         prefs.setInt('setting_graphicsQuality', _graphicsQuality.index),
         prefs.setString('setting_language', _language),
+        prefs.setBool('setting_hasSeenTutorial', _hasSeenTutorial),
       ]);
     } catch (_) {}
   }

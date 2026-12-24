@@ -31,6 +31,7 @@ import 'package:provider/provider.dart';
 import '../l10n/app_strings.dart';
 import '../models/cosmic_customization.dart';
 import '../models/fleet_planet.dart';
+import '../painters/game_painter.dart';
 import '../providers/game_state_provider.dart';
 import '../providers/settings_provider.dart';
 import '../widgets/figma_icons.dart';
@@ -368,7 +369,7 @@ class _HangarScreenState extends State<HangarScreen>
 
                       // Title in the center
                       Text(
-                        'CELESTIAL MARKET',
+                        settings.strings.celestialMarket,
                         textAlign: TextAlign.center,
                         style: GoogleFonts.orbitron(
                           color: const Color(0xFFF0F7FF),
@@ -610,6 +611,7 @@ class _HangarScreenState extends State<HangarScreen>
                                     planet: selectedPlanet,
                                     index: selectedIndex >= 0 ? selectedIndex + 1 : 1,
                                     clock: _clock,
+                                    strings: settings.strings,
                                   ),
                                   const SizedBox(height: 14),
 
@@ -740,6 +742,7 @@ class _HangarScreenState extends State<HangarScreen>
                                         planet: gameState.equippedPlanet,
                                         clock: _clock,
                                         isTurkish: settings.isTurkish,
+                                        strings: settings.strings,
                                         isEquipped: isCustomEquipped,
                                       ),
                                       const SizedBox(height: 14),
@@ -808,26 +811,14 @@ class _FeaturedWorldCard extends StatelessWidget {
   final FleetPlanet planet;
   final int index;
   final Animation<double> clock;
+  final AppStrings strings;
 
   const _FeaturedWorldCard({
     required this.planet,
     required this.index,
     required this.clock,
+    required this.strings,
   });
-
-  String _telemetryTag(FleetPlanet p) {
-    return switch (p.id) {
-      'nova' => 'CORONA ACTIVITY +98.6%',
-      'ember' => 'SURFACE TEMP 840 K',
-      'aether' => 'ION FLUX 14.2 keV',
-      'chronos' => 'GRAVITATIONAL DILATION 3.4x',
-      'titan' => 'ATMOSPHERIC PRESSURE 1.5 ATM',
-      'solaris' => 'SOLAR RADIATION 12.8 kW/m²',
-      'gliese' => 'TIDALLY LOCKED • STABLE',
-      'nebula9' => 'PLASMA IONIZATION 87%',
-      _ => 'BIOSPHERE STABILITY 99.8%',
-    };
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -867,7 +858,7 @@ class _FeaturedWorldCard extends StatelessWidget {
             ),
           ),
 
-          // 2. LAYER 1: Back Orbit Ring & Companion (Behind Planet)
+          // 2. LAYER 1: Back Orbit Ring (Behind Planet)
           Positioned(
             left: 0,
             top: 6,
@@ -884,16 +875,16 @@ class _FeaturedWorldCard extends StatelessWidget {
             ),
           ),
 
-          // 3. LAYER 2: REAL Planet Body (ClipOval with authentic spherical lighting & glowing atmosphere)
+          // 3. LAYER 2: REAL Planet Body shifted back-right for depth behind the hero satellite
           Positioned(
-            left: (342 - 150) / 2,
-            top: 26,
-            width: 150,
-            height: 150,
+            left: 146,
+            top: 20,
+            width: 126,
+            height: 126,
             child: _FeaturedPlanetBody(planet: planet),
           ),
 
-          // 4. LAYER 3: Front Orbit Ring & Companion (In Front of Planet)
+          // 4. LAYER 3: Front Orbit Ring & Hero Foreground Companion Vessel (In-Game Model)
           Positioned(
             left: 0,
             top: 6,
@@ -953,7 +944,7 @@ class _FeaturedWorldCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 6),
                 Text(
-                  'FEATURED WORLD / ${index.toString().padLeft(2, '0')}',
+                  strings.featuredWorld(index),
                   style: GoogleFonts.inter(
                     color: const Color(0xFFB8D9ED),
                     fontSize: 8,
@@ -975,7 +966,7 @@ class _FeaturedWorldCard extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  _telemetryTag(planet),
+                  strings.planetTelemetryTag(planet.id),
                   style: GoogleFonts.inter(
                     color: planet.primaryColor,
                     fontSize: 9,
@@ -1012,7 +1003,7 @@ class _FeaturedWorldCard extends StatelessWidget {
                         ),
                       ),
                       child: Text(
-                        planet.category,
+                        planet.localizedCategory(strings.isTurkish),
                         style: GoogleFonts.inter(
                           color: planet.glowColor,
                           fontSize: 8,
@@ -1029,7 +1020,10 @@ class _FeaturedWorldCard extends StatelessWidget {
                     const SizedBox(width: 7),
                     Expanded(
                       child: Text(
-                        'Companion: ${planet.companionName} (${planet.companionType})',
+                        strings.companionInfo(
+                          planet.companionName,
+                          planet.localizedCompanionType(strings.isTurkish),
+                        ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: GoogleFonts.inter(
@@ -1112,8 +1106,8 @@ class _FeaturedPlanetBody extends StatelessWidget {
   }
 }
 
-/// CustomPainter: Inclined Orbit Ring & Companion Vessel
-/// CustomPainter: Inclined Orbit Ring & Companion Vessel with 3D Depth Layering (Zero-GC Optimized)
+/// CustomPainter: Inclined Orbit Ring & Hero Foreground Companion Vessel (Option A)
+/// Renders the exact in-game `GamePainter.drawCompanionVessel` scaled up in the foreground.
 class _HangarOrbitPainter extends CustomPainter {
   final Animation<double> clock;
   final FleetPlanet planet;
@@ -1128,73 +1122,43 @@ class _HangarOrbitPainter extends CustomPainter {
   // ─── Pre-allocated Reusable Paints (Zero-Allocation per frame) ───────────────
   static final Paint _ringPaint = Paint()
     ..style = PaintingStyle.stroke
-    ..strokeWidth = 1.2;
+    ..strokeWidth = 1.25;
 
   static final Paint _auraPaint = Paint()
     ..style = PaintingStyle.stroke
-    ..strokeWidth = 0.8;
+    ..strokeWidth = 0.85;
 
   static final Paint _trailPaint = Paint()..style = PaintingStyle.fill;
 
-  static final Paint _moonAuraPaint = Paint()
-    ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8);
+  static final Paint _companionHaloPaint = Paint()..style = PaintingStyle.fill;
 
-  static final Paint _moonPaint = Paint()..style = PaintingStyle.fill;
+  static final Map<Color, Shader> _haloShaderCache = {};
 
-  static final Paint _craterPaint = Paint()
-    ..color = const Color(0x35000000)
-    ..style = PaintingStyle.fill;
-
-  static final Paint _flamePaint = Paint()..style = PaintingStyle.fill;
-
-  static final Paint _wingPaint = Paint()..style = PaintingStyle.fill;
-
-  static final Paint _wingTrim = Paint()
-    ..style = PaintingStyle.stroke
-    ..strokeWidth = 0.8;
-
-  static final Paint _panelPaint = Paint()..style = PaintingStyle.fill;
-
-  static final Paint _hullPaint = Paint()..style = PaintingStyle.fill;
-
-  static final Paint _corePaint = Paint()
-    ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.5);
-
-  static final Paint _coreCenter = Paint()..color = const Color(0xFFFFFFFF);
-
-  // ─── Pre-allocated Reusable Geometry ──────────────────────────────────────────
-  static final Path _wingPath = Path()
-    ..moveTo(6, 0)
-    ..lineTo(-5, -6)
-    ..lineTo(-3, 0)
-    ..lineTo(-5, 6)
-    ..close();
-
-  static final RRect _panelRRect = RRect.fromRectAndRadius(
-    Rect.fromLTWH(-7, -1.2, 14, 2.4),
-    Radius.circular(1),
-  );
-
-  static const Rect _hullRect = Rect.fromLTWH(-4.5, -4.5, 9, 9);
-  static const Rect _moonRect = Rect.fromLTWH(-6.5, -6.5, 13, 13);
-  static const Rect _flameRect = Rect.fromLTWH(-10, -10, 20, 20);
-
-  // ─── Cached Shaders per Planet ID ─────────────────────────────────────────────
-  static final Map<String, Shader> _moonShaderCache = {};
-  static final Map<String, Shader> _hullShaderCache = {};
-  static final Map<String, Shader> _flameShaderCache = {};
+  static Shader _getHaloShader(Color color) {
+    return _haloShaderCache.putIfAbsent(color, () {
+      return RadialGradient(
+        colors: [
+          color.withValues(alpha: 0.48),
+          color.withValues(alpha: 0.16),
+          color.withValues(alpha: 0.0),
+        ],
+        stops: const [0.0, 0.52, 1.0],
+      ).createShader(const Rect.fromLTWH(-46, -46, 92, 92));
+    });
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width * 0.5, size.height * 0.58);
+    // Planet center in this 342x190 layer: left=146+63=209, top=(20-6)+63=77
+    const planetCenter = Offset(209.0, 77.0);
     final t = clock.value * 2 * pi;
 
     canvas.save();
-    canvas.translate(center.dx, center.dy);
-    canvas.rotate(-0.30); // ~17 deg inclination
+    canvas.translate(planetCenter.dx, planetCenter.dy);
+    canvas.rotate(-0.32);
 
-    final orbitA = 120.0;
-    final orbitB = 42.0;
+    const orbitA = 112.0;
+    const orbitB = 42.0;
     final orbitRect = Rect.fromCenter(center: Offset.zero, width: orbitA * 2, height: orbitB * 2);
     final auraRect = Rect.fromCenter(
       center: Offset.zero,
@@ -1205,157 +1169,49 @@ class _HangarOrbitPainter extends CustomPainter {
     final pColor = planet.primaryColor;
     final gColor = planet.glowColor;
 
-    // Orbit Ring Paint customized to the planet's celestial energy
-    _ringPaint.color = pColor.withValues(alpha: isForeground ? 0.65 : 0.40);
-    _auraPaint.color = gColor.withValues(alpha: isForeground ? 0.30 : 0.18);
+    _ringPaint.color = pColor.withValues(alpha: isForeground ? 0.68 : 0.36);
+    _auraPaint.color = gColor.withValues(alpha: isForeground ? 0.30 : 0.16);
 
     if (isForeground) {
-      // ── Front Layer (In front of Planet): draw 0 to pi radians ──────
       canvas.drawArc(orbitRect, 0, pi, false, _ringPaint);
       canvas.drawArc(auraRect, 0, pi, false, _auraPaint);
     } else {
-      // ── Back Layer (Behind Planet): draw pi to 2*pi radians ──────────
-      // Note: The part directly behind the planet disk is naturally
-      // occluded by the opaque planet body in Layer 2. The left and right
-      // flanks extend seamlessly into open space.
       canvas.drawArc(orbitRect, pi, pi, false, _ringPaint);
       canvas.drawArc(auraRect, pi, pi, false, _auraPaint);
     }
+    canvas.restore();
 
-    // Companion Orbit calculation:
-    final shipAngle = t * 1.5;
-    final shipX = orbitA * cos(shipAngle);
-    final shipY = orbitB * sin(shipAngle);
+    if (!isForeground) return;
 
-    final isShipForeground = shipY >= 0;
+    // Hero Foreground Satellite Showcase (front-left/center, hovering gently)
+    final hoverY = sin(t * 2.0) * 4.5;
+    final pitch = -0.26 + sin(t * 1.2) * 0.07;
+    final heroPos = Offset(118.0, 94.0 + hoverY);
 
-    // Only paint the companion in its appropriate layer (foreground vs background)
-    if (isShipForeground == isForeground) {
-      _drawCompanion(canvas, shipX, shipY, shipAngle, planet);
+    // Subtle ion exhaust particles behind the hero satellite
+    final cColor = planet.companionColor;
+    final backDir = Offset(-cos(pitch), -sin(pitch));
+    for (int i = 1; i <= 5; i++) {
+      final dist = 22.0 + i * 7.5;
+      final pPos = heroPos + backDir * dist;
+      final alpha = (1.0 - i / 6.0) * 0.42;
+      _trailPaint.color = Color.lerp(pColor, cColor, 0.5)!.withValues(alpha: alpha);
+      canvas.drawCircle(pPos, 4.4 - i * 0.65, _trailPaint);
     }
+
+    canvas.save();
+    canvas.translate(heroPos.dx, heroPos.dy);
+
+    // Soft companion glow halo
+    _companionHaloPaint.shader = _getHaloShader(cColor);
+    canvas.drawCircle(Offset.zero, 46.0, _companionHaloPaint);
+
+    // Exact in-game bespoke satellite / moon geometry scaled up for clear Hangar inspection
+    canvas.rotate(pitch);
+    canvas.scale(4.6);
+    GamePainter.drawCompanionVessel(canvas, planet);
 
     canvas.restore();
-  }
-
-  void _drawCompanion(
-    Canvas canvas,
-    double shipX,
-    double shipY,
-    double shipAngle,
-    FleetPlanet planet,
-  ) {
-    final isMoon = planet.companionType.toLowerCase().contains('moon');
-    final pColor = planet.primaryColor;
-    final cColor = planet.companionColor;
-    final gColor = planet.glowColor;
-
-    // Trailing comet/ion dust particles along the orbit path
-    for (int i = 1; i <= 6; i++) {
-      final trailAngle = shipAngle - i * 0.055;
-      final tx = 120.0 * cos(trailAngle);
-      final ty = 42.0 * sin(trailAngle);
-      final alpha = (1.0 - i / 7.0) * 0.50;
-      _trailPaint.color = Color.lerp(pColor, cColor, 0.4)!.withValues(alpha: alpha);
-      canvas.drawCircle(Offset(tx, ty), 3.2 - i * 0.4, _trailPaint);
-    }
-
-    if (isMoon) {
-      // ── Natural Moon Archetype (e.g. Luna for Terra) ─────────────────
-      canvas.save();
-      canvas.translate(shipX, shipY);
-
-      // Lunar Aura Glow
-      _moonAuraPaint.color = cColor.withValues(alpha: 0.35);
-      canvas.drawCircle(Offset.zero, 8.5, _moonAuraPaint);
-
-      // Spherical Moon Body with terminator shading
-      _moonPaint.shader = _moonShaderCache.putIfAbsent(planet.id, () {
-        return RadialGradient(
-          center: const Alignment(-0.35, -0.4),
-          radius: 1.0,
-          colors: [
-            cColor,
-            Color.lerp(cColor, const Color(0xFF1E293B), 0.7)!,
-            const Color(0xFF0F172A),
-          ],
-          stops: const [0.0, 0.65, 1.0],
-        ).createShader(_moonRect);
-      });
-      canvas.drawCircle(Offset.zero, 6.5, _moonPaint);
-
-      // Subtle lunar crater marks
-      canvas.drawCircle(const Offset(-1.8, -1.2), 1.2, _craterPaint);
-      canvas.drawCircle(const Offset(2.0, 1.4), 1.0, _craterPaint);
-      canvas.drawCircle(const Offset(0.2, 2.2), 0.7, _craterPaint);
-
-      canvas.restore();
-    } else {
-      // ── Sci-Fi Companion Vessel / Satellite Archetype ─────────────────
-      // Determine movement direction vector along orbit tangent
-      final tangentX = -120.0 * sin(shipAngle);
-      final tangentY = 42.0 * cos(shipAngle);
-      final tangentAngle = atan2(tangentY, tangentX);
-
-      // Thruster Flame Plume behind vessel
-      final thrusterDir = Offset(-cos(tangentAngle), -sin(tangentAngle));
-      final thrusterPos = Offset(shipX, shipY) + thrusterDir * 6.5;
-
-      _flamePaint.shader = _flameShaderCache.putIfAbsent(planet.id, () {
-        return RadialGradient(
-          colors: [
-            gColor,
-            pColor.withValues(alpha: 0.45),
-            Colors.transparent,
-          ],
-          stops: const [0.0, 0.45, 1.0],
-        ).createShader(_flameRect);
-      });
-
-      canvas.save();
-      canvas.translate(thrusterPos.dx, thrusterPos.dy);
-      canvas.drawCircle(Offset.zero, 10, _flamePaint);
-      canvas.restore();
-
-      canvas.save();
-      canvas.translate(shipX, shipY);
-      canvas.rotate(tangentAngle);
-
-      final type = planet.companionType.toLowerCase();
-
-      // Wings / Solar Arrays / Collector Fins
-      if (type.contains('skimmer') || type.contains('recon') || type.contains('probe')) {
-        // Swept delta wings
-        _wingPaint.color = Color.lerp(cColor, const Color(0xFF0C1626), 0.3)!;
-        canvas.drawPath(_wingPath, _wingPaint);
-
-        _wingTrim.color = pColor;
-        canvas.drawPath(_wingPath, _wingTrim);
-      } else {
-        // Solar panels / Collector arrays
-        _panelPaint.color = pColor.withValues(alpha: 0.85);
-        canvas.drawRRect(_panelRRect, _panelPaint);
-      }
-
-      // Main Hull Body with metallic directional shading
-      _hullPaint.shader = _hullShaderCache.putIfAbsent(planet.id, () {
-        return RadialGradient(
-          center: const Alignment(-0.3, -0.3),
-          colors: [
-            const Color(0xFFFFFFFF),
-            cColor,
-            Color.lerp(cColor, const Color(0xFF0F172A), 0.65)!,
-          ],
-        ).createShader(_hullRect);
-      });
-      canvas.drawCircle(Offset.zero, 4.5, _hullPaint);
-
-      // Cockpit / Energy Sensor Core (pulsing with planet color)
-      _corePaint.color = pColor;
-      canvas.drawCircle(const Offset(1.2, 0), 1.8, _corePaint);
-      canvas.drawCircle(const Offset(1.2, 0), 0.9, _coreCenter);
-
-      canvas.restore();
-    }
   }
 
   @override
@@ -1480,7 +1336,7 @@ class _PlanetCatalogCard extends StatelessWidget {
                               FigmaIcon.check(size: 8, color: const Color(0xFF8CEFFF)),
                               const SizedBox(width: 4),
                               Text(
-                                'EQUIPPED',
+                                strings.equippedBadge,
                                 style: GoogleFonts.inter(
                                   color: const Color(0xFF8CEFFF),
                                   fontSize: 6.5,
@@ -1501,7 +1357,7 @@ class _PlanetCatalogCard extends StatelessWidget {
                             ),
                           ),
                           child: Text(
-                            'SELECTED',
+                            strings.selectedBadge,
                             style: GoogleFonts.inter(
                               color: const Color(0xFF8CEFFF),
                               fontSize: 6.5,
@@ -1661,7 +1517,7 @@ class _BundleInfoCapsule extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Unlock a world. Bring its companion.',
+                  strings.bundleTagline,
                   style: GoogleFonts.inter(
                     color: const Color(0xFF7F91AB),
                     fontSize: 10,
@@ -1716,7 +1572,7 @@ class _ActionButton extends StatelessWidget {
             FigmaIcon.check(size: 16, color: const Color(0xFF8CEFFF)),
             const SizedBox(width: 8),
             Text(
-              'EQUIPPED FLEET',
+              strings.equippedFleetButton,
               style: GoogleFonts.orbitron(
                 color: const Color(0xFF8CEFFF),
                 fontSize: 11,
@@ -1753,7 +1609,7 @@ class _ActionButton extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Text(
-                'EQUIP FLEET',
+                strings.equipFleetButton,
                 style: GoogleFonts.orbitron(
                   color: const Color(0xFF8CEFFF),
                   fontSize: 11,
@@ -1811,7 +1667,7 @@ class _ActionButton extends StatelessWidget {
             ),
             const SizedBox(width: 10),
             Text(
-              'UNLOCK FOR ${_formatThousands(planet.price)} STARDUST',
+              strings.unlockPlanetFor(_formatThousands(planet.price)),
               style: GoogleFonts.orbitron(
                 color: const Color(0xFF071722),
                 fontSize: 10,
@@ -1837,6 +1693,7 @@ class _CustomizationShowcaseCard extends StatelessWidget {
   final FleetPlanet planet;
   final Animation<double> clock;
   final bool isTurkish;
+  final AppStrings strings;
   final bool isEquipped;
 
   const _CustomizationShowcaseCard({
@@ -1844,6 +1701,7 @@ class _CustomizationShowcaseCard extends StatelessWidget {
     required this.planet,
     required this.clock,
     required this.isTurkish,
+    required this.strings,
     required this.isEquipped,
   });
 
@@ -1953,7 +1811,7 @@ class _CustomizationShowcaseCard extends StatelessWidget {
                     const Icon(Icons.check, size: 12, color: Color(0xFF34D399)),
                     const SizedBox(width: 4),
                     Text(
-                      'ACTIVE',
+                      strings.activeBadge,
                       style: GoogleFonts.orbitron(
                         color: const Color(0xFF34D399),
                         fontSize: 10,
@@ -2239,21 +2097,21 @@ class _CustomizationListCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
+                  Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 6,
+                    runSpacing: 3,
                     children: [
-                      Flexible(
-                        child: Text(
-                          customization.name(isTurkish),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.orbitron(
-                            color: Colors.white,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                          ),
+                      Text(
+                        customization.name(isTurkish),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.orbitron(
+                          color: Colors.white,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
-                      const SizedBox(width: 8),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                         decoration: BoxDecoration(
@@ -2262,6 +2120,8 @@ class _CustomizationListCard extends StatelessWidget {
                         ),
                         child: Text(
                           customization.tag(isTurkish),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: GoogleFonts.inter(
                             color: customization.primaryColor,
                             fontSize: 8.5,

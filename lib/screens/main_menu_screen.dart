@@ -32,6 +32,7 @@ import '../services/haptic_service.dart';
 import 'game_screen.dart';
 import 'hangar_screen.dart';
 import 'settings_modal.dart';
+import 'tutorial_modal.dart';
 
 /// All menu animations share one 60 s clock so every loop is seamless.
 const double _kLoopSeconds = 60;
@@ -79,6 +80,7 @@ class _MainMenuScreenState extends State<MainMenuScreen>
   }
 
   bool _assetsPrecached = false;
+  bool _tutorialTriggered = false;
 
   @override
   void didChangeDependencies() {
@@ -88,6 +90,15 @@ class _MainMenuScreenState extends State<MainMenuScreen>
       precacheImage(const AssetImage('assets/images/menu_bg.jpg'), context);
       final equipped = context.read<GameStateProvider>().equippedPlanet;
       precacheImage(AssetImage(equipped.assetPath), context);
+    }
+    final settings = context.watch<SettingsProvider>();
+    if (!_tutorialTriggered && settings.isLoaded && !settings.hasSeenTutorial) {
+      _tutorialTriggered = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          showTutorialModal(context);
+        }
+      });
     }
   }
 
@@ -151,6 +162,13 @@ class _MainMenuScreenState extends State<MainMenuScreen>
       isScrollControlled: true,
       builder: (_) => const SettingsModal(),
     );
+  }
+
+  void _openTutorial() {
+    if (context.read<SettingsProvider>().vibrationEnabled) {
+      HapticService.selectionClick();
+    }
+    showTutorialModal(context);
   }
 
   void _openHangar() async {
@@ -289,48 +307,122 @@ class _MainMenuScreenState extends State<MainMenuScreen>
                 padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  crossAxisAlignment: CrossAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Settings button
-                    _Pressable(
-                      onTap: _openSettings,
-                      semanticLabel: strings.settingsSemantic,
-                      child: Container(
-                        key: const Key('menu_settings_button'),
-                        width: 40,
-                        height: 40,
-                        alignment: Alignment.center,
-                        decoration: ShapeDecoration(
-                          color: const Color(0xD90C1626),
-                          shape: RoundedRectangleBorder(
-                            side: const BorderSide(
-                              width: 1,
-                              color: Color(0x268CEFFF),
+                    // Settings & Tutorial buttons
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _Pressable(
+                          onTap: _openSettings,
+                          semanticLabel: strings.settingsSemantic,
+                          child: Container(
+                            key: const Key('menu_settings_button'),
+                            width: 40,
+                            height: 40,
+                            alignment: Alignment.center,
+                            decoration: ShapeDecoration(
+                              color: const Color(0xD90C1626),
+                              shape: RoundedRectangleBorder(
+                                side: const BorderSide(
+                                  width: 1,
+                                  color: Color(0x268CEFFF),
+                                ),
+                                borderRadius: BorderRadius.circular(100),
+                              ),
+                              shadows: const [
+                                BoxShadow(
+                                  color: Color(0x40000000),
+                                  blurRadius: 10,
+                                ),
+                              ],
                             ),
-                            borderRadius: BorderRadius.circular(100),
-                          ),
-                          shadows: const [
-                            BoxShadow(
-                              color: Color(0x40000000),
-                              blurRadius: 10,
+                            child: AnimatedBuilder(
+                              animation: _gearRotation,
+                              builder: (context, child) => Transform.rotate(
+                                angle: _gearRotation.value,
+                                child: child,
+                              ),
+                              child: FigmaIcon.gear(size: 18, color: const Color(0xFFF0F7FF)),
                             ),
-                          ],
-                        ),
-                        child: AnimatedBuilder(
-                          animation: _gearRotation,
-                          builder: (context, child) => Transform.rotate(
-                            angle: _gearRotation.value,
-                            child: child,
                           ),
-                          child: FigmaIcon.gear(size: 18, color: const Color(0xFFF0F7FF)),
                         ),
-                      ),
+                        const SizedBox(width: 8),
+                        _Pressable(
+                          onTap: _openTutorial,
+                          semanticLabel: strings.tutorialSemantic,
+                          child: Container(
+                            key: const Key('menu_tutorial_button'),
+                            width: 40,
+                            height: 40,
+                            alignment: Alignment.center,
+                            decoration: ShapeDecoration(
+                              color: const Color(0xD90C1626),
+                              shape: RoundedRectangleBorder(
+                                side: const BorderSide(
+                                  width: 1,
+                                  color: Color(0x268CEFFF),
+                                ),
+                                borderRadius: BorderRadius.circular(100),
+                              ),
+                              shadows: const [
+                                BoxShadow(
+                                  color: Color(0x40000000),
+                                  blurRadius: 10,
+                                ),
+                              ],
+                            ),
+                            child: const Icon(
+                              Icons.help_outline_rounded,
+                              size: 19,
+                              color: Color(0xFF8CEFFF),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
 
-                    // Stardust Wallet Pill
-                    Selector<GameStateProvider, int>(
-                      selector: (_, g) => g.totalStarDust,
-                      builder: (_, dust, _) => _WalletPill(amount: dust),
+                    // Stardust Wallet Pill + subtle Best Score readout
+                    Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Selector<GameStateProvider, int>(
+                          selector: (_, g) => g.totalStarDust,
+                          builder: (_, dust, _) => _WalletPill(amount: dust),
+                        ),
+                        const SizedBox(height: 6),
+                        Selector<GameStateProvider, (GameMode, int, int)>(
+                          selector: (_, g) => (g.selectedMode, g.highScore, g.timeAttackHighScore),
+                          builder: (_, data, _) {
+                            final bestScore = data.$1 == GameMode.timeAttack ? data.$3 : data.$2;
+                            return Padding(
+                              padding: const EdgeInsets.only(right: 6),
+                              child: Row(
+                                key: const Key('menu_best_score'),
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.emoji_events_outlined,
+                                    size: 12,
+                                    color: Color(0x99FFD166),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    strings.bestScoreCompact(formatThousands(bestScore)),
+                                    style: GoogleFonts.inter(
+                                      color: const Color(0xB39BACCA),
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w600,
+                                      letterSpacing: 0.7,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -530,7 +622,7 @@ class _MainMenuScreenState extends State<MainMenuScreen>
           left: 24,
           top: 280,
           child: Text(
-            'SOL SYSTEM / 03',
+            strings.solSystemCode,
             style: GoogleFonts.inter(
               color: const Color(0xFF647B9B),
               fontSize: 9,
@@ -561,7 +653,7 @@ class _MainMenuScreenState extends State<MainMenuScreen>
               ),
               const SizedBox(width: 6),
               Text(
-                'SYNCED',
+                strings.syncedStatus,
                 style: GoogleFonts.inter(
                   color: const Color(0xFF8CEFFF),
                   fontSize: 9,
@@ -752,7 +844,7 @@ class _MainMenuScreenState extends State<MainMenuScreen>
                       ),
                     ),
                     child: Text(
-                      '$unlockedCount / ${FleetCatalog.worlds.length} UNLOCKED',
+                      strings.unlockedShortBadge(unlockedCount, FleetCatalog.worlds.length),
                       style: GoogleFonts.orbitron(
                         color: const Color(0xFF8CEFFF),
                         fontSize: 8.5,

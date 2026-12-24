@@ -7,8 +7,16 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({
+      'setting_language': 'English',
+      'setting_hasSeenTutorial': true,
+    });
+  });
+
   testWidgets('App smoke test', (WidgetTester tester) async {
     await tester.pumpWidget(const NeonOrbitApp());
+    await tester.pump(const Duration(milliseconds: 100));
     expect(find.text('GALAXY'), findsOneWidget);
     expect(find.text('ORBIT'), findsOneWidget);
     expect(find.text('PLAY'), findsOneWidget);
@@ -304,6 +312,8 @@ void main() {
       (WidgetTester tester) async {
     SharedPreferences.setMockInitialValues({
       'totalStarDust': 1500,
+      'setting_language': 'English',
+      'setting_hasSeenTutorial': true,
     });
 
     await tester.pumpWidget(const NeonOrbitApp());
@@ -318,7 +328,7 @@ void main() {
     // Switch to Time Attack mode
     await tester.tap(timeAttackBtn);
     await tester.pump(const Duration(milliseconds: 200));
-    expect(find.text('30s Time Attack · Tap PLAY'), findsOneWidget);
+    expect(find.text('8s Time Attack · Tap PLAY'), findsOneWidget);
 
     // Open Hangar and switch to Customizations tab
     await tester.tap(find.byKey(const Key('menu_hangar_button')));
@@ -342,5 +352,101 @@ void main() {
     await tester.tap(find.text('UNLOCK · 500 STARDUST'));
     await tester.pump(const Duration(milliseconds: 200));
     expect(find.text('EQUIPPED FX'), findsOneWidget);
+  });
+
+  testWidgets('Fresh install defaults to Turkish and shows first-time tutorial',
+      (WidgetTester tester) async {
+    SharedPreferences.setMockInitialValues({});
+
+    await tester.pumpWidget(const NeonOrbitApp());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    // Main Menu should default to Turkish
+    expect(find.text('OYNA'), findsOneWidget);
+    expect(find.text('Hangar / Göksel Pazar'), findsOneWidget);
+
+    // First-time tutorial should automatically appear in Turkish
+    expect(find.byKey(const Key('tutorial_modal')), findsOneWidget);
+    expect(find.text('Yörüngeden Fırla'), findsOneWidget);
+    expect(find.text('EĞİTİM · 1/4'), findsOneWidget);
+
+    // Step through all 4 pages
+    await tester.tap(find.byKey(const Key('tutorial_next_button')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.text('Kombo & Yörünge Atlayışı'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('tutorial_next_button')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.text('Güçlendirmeler & Engeller'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('tutorial_next_button')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.text('Modlar & Göksel Pazar'), findsOneWidget);
+
+    // Complete tutorial
+    await tester.tap(find.byKey(const Key('tutorial_start_button')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.byKey(const Key('tutorial_modal')), findsNothing);
+
+    // Verify tutorial preference was persisted
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool('setting_hasSeenTutorial'), isTrue);
+
+    // Reopen tutorial manually via top-bar help button
+    await tester.tap(find.byKey(const Key('menu_tutorial_button')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.byKey(const Key('tutorial_modal')), findsOneWidget);
+
+    // Skip closes it
+    await tester.tap(find.byKey(const Key('tutorial_skip_button')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.byKey(const Key('tutorial_modal')), findsNothing);
+  });
+
+  testWidgets('Main Menu displays subtle best score on initial open and localizes Hangar completely',
+      (WidgetTester tester) async {
+    SharedPreferences.setMockInitialValues({
+      'setting_language': 'Türkçe',
+      'setting_hasSeenTutorial': true,
+      'highScore': 1250,
+    });
+
+    await tester.pumpWidget(const NeonOrbitApp());
+    await tester.pump(const Duration(milliseconds: 100));
+
+    // Subtle best score is visible on initial open in Turkish
+    expect(find.byKey(const Key('menu_best_score')), findsOneWidget);
+    expect(find.text('EN YÜKSEK 1,250'), findsOneWidget);
+    expect(find.text('GÜNEŞ SİSTEMİ / 03'), findsOneWidget);
+    expect(find.text('SENKRON'), findsOneWidget);
+
+    // Open Hangar and verify no leaked English UI strings remain
+    await tester.tap(find.byKey(const Key('menu_hangar_button')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(find.text('GÖKSEL PAZAR'), findsOneWidget);
+    expect(find.text('CELESTIAL MARKET'), findsNothing);
+    expect(find.text('KUŞANILDI'), findsOneWidget);
+    expect(find.text('EQUIPPED'), findsNothing);
+    expect(find.text('KUŞANILAN FİLO'), findsOneWidget);
+    expect(find.text('EQUIPPED FLEET'), findsNothing);
+    expect(find.text('Karasal dünya'), findsOneWidget);
+    expect(find.text('Terrestrial'), findsNothing);
+    expect(find.text('Uydu: Luna (doğal uydu)'), findsOneWidget);
+    expect(find.text('Bir dünyanın kilidini aç, uydusunu filona kat.'), findsOneWidget);
+
+    // Switch to Customizations tab and verify Turkish ACTIVE badge
+    await tester.tap(find.byKey(const Key('hangar_customizations_tab')));
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(find.text('AKTİF'), findsOneWidget);
+    expect(find.text('ACTIVE'), findsNothing);
   });
 }

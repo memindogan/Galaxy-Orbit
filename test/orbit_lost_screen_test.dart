@@ -6,8 +6,15 @@ import 'package:neon_orbit/providers/game_state_provider.dart';
 import 'package:neon_orbit/providers/settings_provider.dart';
 import 'package:neon_orbit/screens/game_screen.dart';
 import 'package:neon_orbit/screens/game_modals.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({
+      'setting_language': 'English',
+      'setting_hasSeenTutorial': true,
+    });
+  });
   testWidgets('GameScreen correctly displays full-screen OrbitLostModal when game over triggers', (WidgetTester tester) async {
     final gameState = GameStateProvider();
     await tester.pumpWidget(

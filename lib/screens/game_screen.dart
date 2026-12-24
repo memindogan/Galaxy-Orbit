@@ -640,7 +640,7 @@ class _GameScreenState extends State<GameScreen>
                                     if (!isTimeAttack && !hasChrono) {
                                       return const SizedBox.shrink();
                                     }
-                                    final isUrgent = isTimeAttack && eng.timeRemaining <= 7.0;
+                                    final isUrgent = isTimeAttack && eng.timeRemaining <= 3.0;
                                     final timerColor = isUrgent
                                         ? const Color(0xFFFF4060)
                                         : const Color(0xFF8CEFFF);
